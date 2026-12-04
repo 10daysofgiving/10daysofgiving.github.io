@@ -141,7 +141,7 @@ input{font:16px Manrope,system-ui,sans-serif;min-height:46px;padding:0 12px;bord
     <p>Here's your Zoom link. It's the same link for every session you picked, so save it.</p>
     <a class="zl" id="zl" target="_blank" rel="noopener"></a>
     <div class="row"><a class="join" id="zjoin" target="_blank" rel="noopener">Open Zoom link</a><button class="cp" id="zcopy" type="button">Copy link</button></div>
-    <p class="small" id="zmsg" aria-live="polite" style="margin-top:10px">We'll also email it to you the morning of each session.</p>
+    <p class="small" id="zmsg" aria-live="polite" style="margin-top:10px">We'll also email it to you the morning of each session. Use "add to calendar" under your sessions to save it with the Zoom link included.</p>
     <button class="close" id="mclose" type="button">Close</button>
   </div>
 </div>
@@ -173,9 +173,10 @@ const inviter=REF?REF.replace(/[-_+]+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c
 if(inviter){$('from').textContent=inviter+' invited you';$('by').value=inviter;}
 $('tz').textContent='Times shown in your time zone ('+(Intl.DateTimeFormat().resolvedOptions().timeZone||'local')+').';
 
-function gcal(s){
+function gcal(s,z){
   const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const p=new URLSearchParams({action:'TEMPLATE',text:'10 Days of Giving: '+s.title,dates:z(s.t)+'/'+z(new Date(s.t.getTime()+3600000)),details:s.title+' with '+s.host+' ('+s.track+'). Zoom link arrives by email that morning.'});
+  const p=new URLSearchParams({action:'TEMPLATE',text:'10 Days of Giving: '+s.title,dates:z(s.t)+'/'+z(new Date(s.t.getTime()+3600000)),details:s.title+' with '+s.host+' ('+s.track+').'+(z?'\n\nJoin on Zoom: '+z:' Zoom link arrives by email that morning.')});
+  if(z)p.set('location',z);
   return 'https://calendar.google.com/calendar/render?'+p;
 }
 function list(){
@@ -220,9 +221,9 @@ $('f').addEventListener('submit',async e=>{
     const j=await r.json();
     if(!j.ok) throw new Error(j.error||'Something went wrong. Please try again.');
     const l=S.filter(s=>picked.has(s.id));
-    $('f').hidden=true;$('done').hidden=false;$('bar').classList.remove('show');
-    $('done').innerHTML=`<h3>You're in, ${esc(d.name.split(' ')[0])}!</h3><p>Check your inbox for a confirmation. Your Zoom link arrives by email the morning of each session:</p><ul>${l.map(s=>`<li>${esc(fD(s.t))}, ${esc(fT(s.t))}: ${esc(s.title)} · <a href="${esc(gcal(s))}" target="_blank" rel="noopener">add to calendar</a></li>`).join('')}</ul>`;
     const z=typeof j.zoom==='string'&&/^https:\/\/[\w.-]*zoom\.us\//.test(j.zoom)?j.zoom:'';
+    $('f').hidden=true;$('done').hidden=false;$('bar').classList.remove('show');
+    $('done').innerHTML=`<h3>You're in, ${esc(d.name.split(' ')[0])}!</h3><p>Check your inbox for a confirmation. Your Zoom link arrives by email the morning of each session:</p><ul>${l.map(s=>`<li>${esc(fD(s.t))}, ${esc(fT(s.t))}: ${esc(s.title)} · <a href="${esc(gcal(s,z))}" target="_blank" rel="noopener">add to calendar (Zoom link included)</a></li>`).join('')}</ul>`;
     if(z){
       $('mh').textContent="You're in, "+d.name.split(' ')[0]+"!";
       $('zl').textContent=z;$('zl').href=z;$('zjoin').href=z;
