@@ -40,10 +40,10 @@ button{font:600 16px Manrope,system-ui,sans-serif;min-height:44px;border-radius:
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 16px}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.wk{font-weight:800;margin:24px 0 10px;color:var(--soft);font-size:14px}
+.wk{font-weight:800;margin:24px 0 10px;color:var(--soft);font-size:14px}.wknow{color:var(--field);font-size:16px}.wkdone{margin-top:36px}.wknote{color:var(--soft);font-size:14px;margin:-4px 0 10px}
 .list{display:grid;gap:10px}
 .s{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.s.on{box-shadow:0 0 0 2px var(--rib) inset;border-color:var(--rib)}.s.past{opacity:.5}
+.s.on{box-shadow:0 0 0 2px var(--rib) inset;border-color:var(--rib)}.s.past{opacity:.6}.s.past .pick{background:#e3e6ee;color:#5b6170;border-color:#e3e6ee}
 .when b{display:block;font-size:20px;white-space:nowrap}.when small{color:var(--soft);font-size:14px;white-space:nowrap}
 .top{font-size:13px;font-weight:800;color:var(--field)}.who{font-weight:800;font-size:17px}.with{color:var(--soft);font-size:14px}
 .pick{background:var(--field);color:#fff;border:0;padding:0 18px;white-space:nowrap}.s.on .pick{background:var(--rib)}
@@ -91,7 +91,7 @@ input{font:16px Manrope,system-ui,sans-serif;min-height:46px;padding:0 12px;bord
       <p class="from" id="from">You're invited</p>
       <h1>10 Days of Giving</h1>
       <p class="lede">Ten free live sessions, December 7–18, on markets, AI, content creation and more, hosted by ZiNRAi. No membership needed. Pick the sessions you want and we'll email you the Zoom link the morning of each one.</p>
-      <div class="facts"><span>Free</span><span>Live on Zoom</span><span>Dec 7–18</span><span>Weekdays</span></div>
+      <div class="facts"><span>Free</span><span>Live on Zoom</span><span>Dec 7–18</span><span>Week 2: Dec 14–18, 7pm CT</span><span>Weekdays</span></div>
     </div>
     <div class="tag" aria-live="polite">
       <small id="nlabel">Next session</small><b id="ntitle">…</b><small id="nwhen"></small>
@@ -190,9 +190,14 @@ function list(){
     <div><div class="top">${esc(s.track)}</div><div class="who">${esc(s.title)}</div><div class="with">${esc(s.host)}${s.w?' with '+esc(s.w):''}</div>
     <details class="more"><summary>What will be on this session?</summary><p>${esc(s.desc)}</p></details>
     ${ZOOM?`<a class="with" href="${esc(gcal(s,ZOOM))}" target="_blank" rel="noopener">Add to calendar (Zoom link included)</a>`:''}</div>
-    <button class="pick" data-id="${s.id}" aria-pressed="${on}"${past?' disabled':''}>${past?'Done':on?'✓ Picked':'Pick'}</button></article>`};
+    <button class="pick" data-id="${s.id}" aria-pressed="${on}"${past?' disabled':''}>${past?'✓ Completed':on?'✓ Picked':'Pick'}</button></article>`};
   const show=S.filter(s=>filter==='all'||s.cat===filter);
-  $('weeks').innerHTML=[1,2].map(w=>{const l=show.filter(s=>s.wk===w);return l.length?`<div class="wk">Week ${w}</div><div class="list">${l.map(card).join('')}</div>`:''}).join('');
+  const wkDone=w=>S.filter(s=>s.wk===w).every(over);
+  const order=[1,2].sort((a,b)=>wkDone(a)-wkDone(b)||a-b);
+  $('weeks').innerHTML=order.map(w=>{const l=show.filter(s=>s.wk===w);if(!l.length)return '';const done=wkDone(w);
+    const head=done?`<div class="wk wkdone">Week ${w} · Completed ✓</div><p class="wknote">These sessions already ran. Thank you to everyone who joined live.</p>`
+      :`<div class="wk wknow">Week ${w} · ${w===2?'Mon–Fri, Dec 14–18 · 7pm CT':'Mon–Fri, Dec 7–11 · 1pm CT'}${S.some(s=>s.wk===w&&over(s))?'':' · Open now'}</div>`;
+    return `${head}<div class="list">${l.map(card).join('')}</div>`}).join('');
   const l=S.filter(s=>picked.has(s.id));
   $('picks').textContent=l.length?'Your sessions: '+l.map(s=>fD(s.t)+' · '+s.title).join(', '):'Pick at least one session above.';
   $('bar').classList.toggle('show',l.length>0&&$('done').hidden);
